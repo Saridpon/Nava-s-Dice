@@ -1,4 +1,4 @@
-# Dice + Shared History (Owlbear Rodeo fork)
+# Lawnnice's Dice (Owlbear Rodeo fork)
 
 This fork adds a shared Dice History panel to the Owlbear Rodeo Dice extension.
 

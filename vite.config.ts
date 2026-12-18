@@ -7,7 +7,7 @@ declare var __dirname: string;
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: "/Dice-History-Track/",
+  base: "/Nava-s-Dice/",
   plugins: [react()],
   assetsInclude: ["**/*.glb", "**/*.hdr"],
   build: {

@@ -105,6 +105,6 @@ npm ci
 npm run build
 ```
 
-The existing GitHub Pages workflow builds the extension on Ubuntu and deploys `dist/` when changes are pushed to `main`. Keep the repository name `Dice-History-Track` (or update `base` in `vite.config.ts` and the paths in `manifest.json` if you rename it). After Pages finishes deploying, register/update the extension manifest URL in Owlbear Rodeo.
+The existing GitHub Pages workflow builds the extension on Ubuntu and deploys `dist/` when changes are pushed to `main`. The manifest is published at `https://saridpon.github.io/Nava-s-Dice/manifest.json`. If the repository name changes, update `base` in `vite.config.ts` and the paths in both manifest files. After Pages finishes deploying, register/update the extension manifest URL in Owlbear Rodeo.
 
 See [Character import notes](docs/CHARACTER_IMPORT.md) for the spreadsheet field mapping and limitations.

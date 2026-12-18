@@ -1,16 +1,16 @@
 {
-  "name": "Dice + Shared History",
-  "version": "2.2.0",
+  "name": "Lawnnice's Dice",
+  "version": "2.3.0",
   "manifest_version": 1,
   "author": "Saridpon",
-  "icon": "/Dice-History-Track/logo.png",
-  "description": "Dice with shared room history",
+  "icon": "/Nava-s-Dice/icon.svg",
+  "description": "3D dice with shared room history",
   "action": {
-    "title": "Dice",
-    "icon": "/Dice-History-Track/icon.svg",
-    "popover": "/Dice-History-Track/",
+    "title": "Lawnnice's Dice",
+    "icon": "/Nava-s-Dice/icon.svg",
+    "popover": "/Nava-s-Dice/",
     "height": 700,
     "width": 375
   },
-  "background_url": "/Dice-History-Track/background.html"
+  "background_url": "/Nava-s-Dice/background.html"
 }

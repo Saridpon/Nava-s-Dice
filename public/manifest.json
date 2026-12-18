@@ -1,0 +1,16 @@
+{
+  "name": "Lawnnice's Dice",
+  "version": "2.3.0",
+  "manifest_version": 1,
+  "author": "Saridpon",
+  "icon": "/Nava-s-Dice/icon.svg",
+  "description": "3D dice with shared room history",
+  "action": {
+    "title": "Lawnnice's Dice",
+    "icon": "/Nava-s-Dice/icon.svg",
+    "popover": "/Nava-s-Dice/",
+    "height": 700,
+    "width": 375
+  },
+  "background_url": "/Nava-s-Dice/background.html"
+}
