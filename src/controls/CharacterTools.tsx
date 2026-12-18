@@ -57,8 +57,10 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
   async function openCharacterWindow() {
     if (OBR.isAvailable) {
       try {
-        const [width, height] = await Promise.all([OBR.viewport.getWidth(), OBR.viewport.getHeight()]);
-        await OBR.popover.open({ id: CHARACTER_MODAL_ID, url: `${import.meta.env.BASE_URL}character.html`, width: 320, height: 325, anchorReference: "POSITION", anchorPosition: { left: Math.max(0, width - 16), top: Math.max(0, height - 16) }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "BOTTOM" }, disableClickAway: true });
+        // Owlbear constrains popovers to its window's margin. Anchor beyond the
+        // bottom-right edge so that constraint places the panel at that edge,
+        // without relying on the scene viewport's dimensions or origin.
+        await OBR.popover.open({ id: CHARACTER_MODAL_ID, url: `${import.meta.env.BASE_URL}character.html`, width: 320, height: 325, anchorReference: "POSITION", anchorPosition: { left: 100000, top: 100000 }, transformOrigin: { horizontal: "RIGHT", vertical: "BOTTOM" }, marginThreshold: 16, disableClickAway: true });
       } catch {
         setError("Could not open Character & Quick Rolls.");
       }
