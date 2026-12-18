@@ -27,6 +27,7 @@
     "react-dom": "^18.2.0",
     "simplebar-react": "^3.2.1",
     "three": "^0.159.0",
+    "three-stdlib": "^2.36.1",
     "zustand": "^4.1.2"
   },
   "devDependencies": {

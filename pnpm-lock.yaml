@@ -59,6 +59,9 @@ importers:
       three:
         specifier: ^0.159.0
         version: 0.159.0
+      three-stdlib:
+        specifier: ^2.36.1
+        version: 2.36.1(three@0.159.0)
       zustand:
         specifier: ^4.1.2
         version: 4.5.7(@types/react@18.3.33)(immer@9.0.21)(react@18.3.1)
