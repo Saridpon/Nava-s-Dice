@@ -1,0 +1,1 @@
+import{O as r,g as i}from"./getPluginId.5b24b4d0.js";r.onReady(()=>{r.popover.open({id:i("popover"),url:"/Dice-History-Track/popover.html",width:0,height:0,anchorOrigin:{horizontal:"RIGHT",vertical:"BOTTOM"},transformOrigin:{horizontal:"RIGHT",vertical:"BOTTOM"},disableClickAway:!0,hidePaper:!0,marginThreshold:0})});
