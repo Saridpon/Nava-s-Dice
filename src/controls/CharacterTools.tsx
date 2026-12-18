@@ -57,7 +57,8 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
   async function openCharacterWindow() {
     if (OBR.isAvailable) {
       try {
-        await OBR.popover.open({ id: CHARACTER_MODAL_ID, url: `${import.meta.env.BASE_URL}character.html`, width: 320, height: 325, anchorReference: "POSITION", anchorPosition: { left: 560, top: 90 }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" }, disableClickAway: true });
+        const [width, height] = await Promise.all([OBR.viewport.getWidth(), OBR.viewport.getHeight()]);
+        await OBR.popover.open({ id: CHARACTER_MODAL_ID, url: `${import.meta.env.BASE_URL}character.html`, width: 320, height: 325, anchorReference: "POSITION", anchorPosition: { left: Math.max(0, width - 16), top: Math.max(0, height - 16) }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "BOTTOM" }, disableClickAway: true });
       } catch {
         setError("Could not open Character & Quick Rolls.");
       }
