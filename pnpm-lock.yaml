@@ -26,6 +26,9 @@ importers:
       '@owlbear-rodeo/sdk':
         specifier: ^2.4.0
         version: 2.4.0
+      '@react-spring/three':
+        specifier: ^9.7.5
+        version: 9.7.5(@react-three/fiber@8.18.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.159.0))(react@18.3.1)(three@0.159.0)
       '@react-three/drei':
         specifier: ^9.77.4
         version: 9.122.0(@react-three/fiber@8.18.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.159.0))(@types/react@18.3.33)(@types/three@0.152.1)(immer@9.0.21)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.159.0)(use-sync-external-store@1.7.0(react@18.3.1))
