@@ -10,6 +10,8 @@ import StarIcon from "@mui/icons-material/StarRounded";
 import StarBorderIcon from "@mui/icons-material/StarBorderRounded";
 import FileDownloadIcon from "@mui/icons-material/FileDownloadRounded";
 import RestartAltIcon from "@mui/icons-material/RestartAltRounded";
+import DeleteSweepIcon from "@mui/icons-material/DeleteSweepRounded";
+import SyncIcon from "@mui/icons-material/SyncRounded";
 import { useDiceRollStore } from "../dice/store";
 import { getDieFromDice } from "../helpers/getDieFromDice";
 import { getCombinedDiceValue, getRepeatedDiceValues } from "../helpers/getCombinedDiceValue";
@@ -23,7 +25,7 @@ import { getPluginId } from "./getPluginId";
 };
  type Session = { id: string; startedAt: number; rolls: RollEntry[] };
  type HistoryData = { sessions: Session[]; activeSessionId: string };
- const META_KEY = getPluginId("sharedDiceHistory");
+ const SYNC_CHANNEL = getPluginId("history-sync");
  const emptyData = (): HistoryData => {
   const id = `session-${Date.now()}`;
   return { activeSessionId: id, sessions: [{ id, startedAt: Date.now(), rolls: [] }] };
@@ -48,26 +50,36 @@ export function DiceHistoryTracker() {
  const [busy,setBusy] = useState(false);
  const [roomId,setRoomId] = useState("");
  const [error,setError] = useState("");
+ const storageKey = roomId ? `${getPluginId("browser-history")}:${roomId}` : "";
+ const saveLocal = (next: HistoryData) => { if (storageKey) localStorage.setItem(storageKey, JSON.stringify(next)); setData(next); };
 
  useEffect(() => {
   let alive = true;
   OBR.onReady(async () => {
    try {
     const id = OBR.room.id;
-    const metadata = await OBR.room.getMetadata();
     if (!alive) return;
     setRoomId(id);
-    const stored = metadata[META_KEY] as HistoryData | undefined;
-    setData(stored?.sessions ? stored : emptyData());
+    const stored = localStorage.getItem(`${getPluginId("browser-history")}:${id}`);
+    setData(stored ? JSON.parse(stored) as HistoryData : emptyData());
     setReady(true);
    } catch (e) { setError("Unable to load room history"); }
   });
-  const off = OBR.room.onMetadataChange((metadata) => {
-   const stored = metadata[META_KEY] as HistoryData | undefined;
-   if (stored?.sessions) setData(stored);
-  });
-  return () => { alive = false; off(); };
+  return () => { alive = false; };
  },[]);
+
+ useEffect(() => {
+  if (!ready) return;
+  const broadcast = (OBR as any).broadcast;
+  if (!broadcast) { setError("History sync needs Owlbear SDK 2.3+."); return; }
+  return broadcast.onMessage(SYNC_CHANNEL, (event: any) => {
+   const message = event.data;
+   if (message?.type === "entry") {
+    setData(current => { const sessions = current.sessions.map(s => s.id === message.entry.sessionId && !s.rolls.some(r => r.id === message.entry.id) ? {...s,rolls:[...s.rolls,message.entry]} : s); const next = {...current,sessions}; localStorage.setItem(`${getPluginId("browser-history")}:${roomId}`, JSON.stringify(next)); return next; });
+   } else if (message?.type === "clear") { const next = emptyData(); localStorage.setItem(`${getPluginId("browser-history")}:${roomId}`, JSON.stringify(next)); setData(next); }
+   else if (message?.type === "sync") { localStorage.setItem(`${getPluginId("browser-history")}:${roomId}`, JSON.stringify(message.data)); setData(message.data); }
+  });
+ },[ready,roomId]);
 
  // Each client records only the roll created by its own local Dice instance.
  useEffect(() => {
@@ -90,8 +102,7 @@ export function DiceHistoryTracker() {
    void (async () => {
     try {
      const [playerId,playerName] = await Promise.all([OBR.player.getId(), OBR.player.getName()]);
-     const metadata = await OBR.room.getMetadata();
-     const current = (metadata[META_KEY] as HistoryData | undefined)?.sessions ? metadata[META_KEY] as HistoryData : emptyData();
+     const current = data;
      const session = current.sessions.find(s => s.id === current.activeSessionId) || current.sessions[current.sessions.length-1];
      const entry: RollEntry = {
       id: `${playerId}-${dice.map(d=>d.id).join("-")}`, playerId, playerName,
@@ -101,11 +112,12 @@ export function DiceHistoryTracker() {
      };
      if (session.rolls.some(r=>r.id===entry.id)) return;
      const next = { ...current, sessions: current.sessions.map(s => s.id === session.id ? {...s, rolls:[...s.rolls,entry]} : s) };
-     await OBR.room.setMetadata({ [META_KEY]: next });
+     saveLocal(next);
+     await (OBR as any).broadcast?.sendMessage(SYNC_CHANNEL, {type:"entry",entry}, {destination:"REMOTE"});
     } catch (e) { console.error("Dice History: failed to save roll",e); }
    })();
   });
- },[ready]);
+ },[ready,data,storageKey]);
 
  const active = data.sessions.find(s=>s.id===(selectedSessionId || data.activeSessionId)) || data.sessions.find(s=>s.id===data.activeSessionId) || data.sessions[data.sessions.length-1];
  const players = useMemo(()=>Array.from(new Set((active?.rolls || []).map(r=>r.playerName))).sort(),[active]);
@@ -114,10 +126,9 @@ export function DiceHistoryTracker() {
  async function updateRoll(id:string, patch:Partial<RollEntry>) {
   setBusy(true); setError("");
   try {
-   const metadata = await OBR.room.getMetadata();
-   const current = (metadata[META_KEY] as HistoryData | undefined) || data;
+   const current = data;
    const next:HistoryData = {...current,sessions:current.sessions.map(s=>({...s,rolls:s.rolls.map(r=>r.id===id?{...r,...patch}:r)}))};
-   await OBR.room.setMetadata({[META_KEY]:next});
+   saveLocal(next);
   } catch(e) { setError("บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง"); }
   finally { setBusy(false); }
  }
@@ -125,10 +136,9 @@ export function DiceHistoryTracker() {
   const ok = window.confirm("เริ่ม Session ใหม่หรือไม่? ประวัติ Session เก่าจะยังถูกเก็บไว้");
   if (!ok) return;
   const id = `session-${Date.now()}`;
-  const metadata = await OBR.room.getMetadata();
-  const current = (metadata[META_KEY] as HistoryData | undefined) || data;
+  const current = data;
   const next = {...current,activeSessionId:id,sessions:[...current.sessions,{id,startedAt:Date.now(),rolls:[]}]};
-  await OBR.room.setMetadata({[META_KEY]:next});
+  saveLocal(next);
   setSelectedSessionId(id);
  }
  function downloadFile(content:string, type:string, filename:string) {
@@ -141,6 +151,8 @@ export function DiceHistoryTracker() {
   const csv = rows.map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(",")).join("\n");
   downloadFile(csv,"text/csv;charset=utf-8","dice-history.csv");
  }
+ async function syncHistory() { await (OBR as any).broadcast?.sendMessage(SYNC_CHANNEL, {type:"sync",data}, {destination:"REMOTE"}); }
+ async function clearHistory() { if (!window.confirm("Clear this browser's history? GM can sync an empty history to everyone.")) return; const next=emptyData(); saveLocal(next); await (OBR as any).broadcast?.sendMessage(SYNC_CHANNEL, {type:"clear"}, {destination:"REMOTE"}); }
 
  return <>
   <Tooltip title="Shared Dice History"><IconButton onClick={()=>setOpen(true)}><HistoryIcon/></IconButton></Tooltip>
@@ -171,9 +183,11 @@ export function DiceHistoryTracker() {
       <Button size="small" startIcon={<RestartAltIcon/>} onClick={newSession}>New Session</Button>
       <Button size="small" startIcon={<FileDownloadIcon/>} onClick={exportJson}>JSON</Button>
       <Button size="small" startIcon={<FileDownloadIcon/>} onClick={exportCsv}>CSV</Button>
+      <Button size="small" startIcon={<SyncIcon/>} onClick={syncHistory}>Sync history to everyone</Button>
+      <Button size="small" color="error" startIcon={<DeleteSweepIcon/>} onClick={clearHistory}>Clear history</Button>
      </Stack>
      <Divider/>
-     <Typography variant="caption" color="text.secondary">Room metadata is limited to 16 KB by Owlbear Rodeo. For very long campaigns, an external storage service will be needed.</Typography>
+     <Typography variant="caption" color="text.secondary">Full history is stored in each browser. GM can send its history to everyone currently online.</Typography>
      {visible.map(r=><div key={r.id} style={{
       padding: 10,
       borderRadius: 4,

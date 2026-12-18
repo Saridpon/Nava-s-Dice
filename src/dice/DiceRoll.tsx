@@ -37,6 +37,10 @@ export function DiceRoll({
   const allowPhysicsDebug = useDebugStore((state) => state.allowPhysicsDebug);
 
   const dice = useMemo(() => roll && getDieFromDice(roll), [roll]);
+  const diceScale = useMemo(() => {
+    const count = dice?.length || 1;
+    return count >= 24 ? 0.42 : count >= 16 ? 0.5 : count >= 10 ? 0.62 : count >= 6 ? 0.74 : 1;
+  }, [dice]);
 
   const emptyCallback = useCallback(() => {}, []);
 
@@ -60,7 +64,7 @@ export function DiceRoll({
   if (finishedTransforms) {
     // Move to a static dice representation when all dice values have been found
     return (
-      <group>
+      <group scale={diceScale}>
         {dice?.map((die) => {
           const dieTransform = finishedTransforms[die.id]!;
           const p = dieTransform.position;
@@ -93,6 +97,7 @@ export function DiceRoll({
         paused={paused}
       >
         <TrayColliders />
+        <group scale={diceScale}>
         {dice?.map((die) => {
           const dieThrow = rollThrows[die.id];
           // Use a fixed transform if we have it
@@ -116,6 +121,7 @@ export function DiceRoll({
             </PhysicsDice>
           );
         })}
+        </group>
       </Physics>
     );
   }
