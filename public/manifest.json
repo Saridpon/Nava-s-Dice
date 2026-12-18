@@ -1,0 +1,16 @@
+{
+  "name": "Dice + Shared History",
+  "version": "2.1.0",
+  "manifest_version": 1,
+  "author": "Saridpon",
+  "icon": "/Dice-History-Track/icon.svg",
+  "description": "Dice with shared room history",
+  "action": {
+    "title": "Dice",
+    "icon": "/Dice-History-Track/icon.svg",
+    "popover": "/Dice-History-Track/",
+    "height": 700,
+    "width": 375
+  },
+  "background_url": "/Dice-History-Track/background.html"
+}

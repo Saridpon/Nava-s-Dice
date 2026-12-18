@@ -1,0 +1,203 @@
+{
+  "schema": "dice-history-character-v1",
+  "character": {
+    "id": "character-francois-cindervale",
+    "name": "Francois Cindervale",
+    "className": "Bard Eloquence",
+    "level": 7,
+    "proficiencyBonus": 3,
+    "abilities": {
+      "STR": {
+        "score": 10,
+        "modifier": 0
+      },
+      "DEX": {
+        "score": 14,
+        "modifier": 2
+      },
+      "CON": {
+        "score": 14,
+        "modifier": 2
+      },
+      "INT": {
+        "score": 10,
+        "modifier": 0
+      },
+      "WIS": {
+        "score": 10,
+        "modifier": 0
+      },
+      "CHA": {
+        "score": 18,
+        "modifier": 4
+      }
+    },
+    "savingThrows": {
+      "STR": {
+        "bonus": 0,
+        "proficient": false
+      },
+      "DEX": {
+        "bonus": 5,
+        "proficient": true
+      },
+      "CON": {
+        "bonus": 2,
+        "proficient": false
+      },
+      "INT": {
+        "bonus": 0,
+        "proficient": false
+      },
+      "WIS": {
+        "bonus": 0,
+        "proficient": false
+      },
+      "CHA": {
+        "bonus": 7,
+        "proficient": true
+      }
+    },
+    "skills": [
+      {
+        "name": "Acrobatics",
+        "ability": "DEX",
+        "bonus": 5,
+        "proficiency": "proficient"
+      },
+      {
+        "name": "Animal Handling",
+        "ability": "WIS",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Arcana",
+        "ability": "INT",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Athletics",
+        "ability": "STR",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Deception",
+        "ability": "CHA",
+        "bonus": 5,
+        "proficiency": "none"
+      },
+      {
+        "name": "History",
+        "ability": "INT",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Insight",
+        "ability": "WIS",
+        "bonus": 3,
+        "proficiency": "proficient"
+      },
+      {
+        "name": "Intimidation",
+        "ability": "CHA",
+        "bonus": 5,
+        "proficiency": "none"
+      },
+      {
+        "name": "Investigation",
+        "ability": "INT",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Medicine",
+        "ability": "WIS",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Nature",
+        "ability": "INT",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Perception",
+        "ability": "WIS",
+        "bonus": 3,
+        "proficiency": "proficient"
+      },
+      {
+        "name": "Performance",
+        "ability": "CHA",
+        "bonus": 10,
+        "proficiency": "expertise"
+      },
+      {
+        "name": "Persuasion",
+        "ability": "CHA",
+        "bonus": 10,
+        "proficiency": "expertise"
+      },
+      {
+        "name": "Religion",
+        "ability": "INT",
+        "bonus": 1,
+        "proficiency": "none"
+      },
+      {
+        "name": "Sleight of Hand",
+        "ability": "DEX",
+        "bonus": 3,
+        "proficiency": "none"
+      },
+      {
+        "name": "Stealth",
+        "ability": "DEX",
+        "bonus": 3,
+        "proficiency": "none"
+      },
+      {
+        "name": "Survival",
+        "ability": "WIS",
+        "bonus": 1,
+        "proficiency": "none"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "Unarmed Strike",
+        "attackBonus": 3,
+        "damage": "1",
+        "damageType": "bludgeoning",
+        "notes": "1[bludgeoning]|Unarmed Melee Attack."
+      },
+      {
+        "name": "Rapier",
+        "attackBonus": 5,
+        "damage": "1d8+2",
+        "damageType": "piercing",
+        "notes": "1d8+2[piercing]|Martial Melee Weapon Attack.\nFinesse"
+      },
+      {
+        "name": "Offhand Dagger",
+        "attackBonus": 5,
+        "damage": "1d4",
+        "damageType": "piercing",
+        "notes": "1d4[piercing]|Simple Melee or Ranged Weapon Attack.\nFinesse, Light, Thrown (range 20/60)"
+      },
+      {
+        "name": "Hand Crossbow",
+        "attackBonus": 5,
+        "damage": "1d6+2",
+        "damageType": "piercing",
+        "notes": "1d6+2[piercing]|Martial Ranged Weapon Attack.\nAmmunition (range 30/120), Light, Loading"
+      }
+    ],
+    "importedFrom": "Francois Cindervale.xlsx / v2.1.9"
+  }
+}
