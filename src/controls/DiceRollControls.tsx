@@ -19,7 +19,7 @@ import { RerollDiceIcon } from "../icons/RerollDiceIcon";
 import { GradientOverlay } from "./GradientOverlay";
 import { useDiceRollStore } from "../dice/store";
 import { DiceResults } from "./DiceResults";
-import { getDiceToRoll, useDiceControlsStore } from "./store";
+import { getDiceRoll, useDiceControlsStore } from "./store";
 import { DiceType } from "../types/DiceType";
 import { useDiceHistoryStore } from "./history";
 import { Die } from "../types/Die";
@@ -40,6 +40,7 @@ export function DiceRollControls() {
   const counts = useDiceControlsStore((state) => state.diceCounts);
   const bonus = useDiceControlsStore((state) => state.diceBonus);
   const advantage = useDiceControlsStore((state) => state.diceAdvantage);
+  const repeat = useDiceControlsStore((state) => state.diceRepeat);
   // Is currently the default dice state (all counts 0 and advantage/bonus defaults)
   const isDefault = useMemo(
     () =>
@@ -47,8 +48,9 @@ export function DiceRollControls() {
         ([type, count]) => counts[type as DiceType] === count
       ) &&
       advantage === null &&
+      repeat === 1 &&
       bonus === 0,
-    [counts, defaultDiceCounts, advantage, bonus]
+    [counts, defaultDiceCounts, advantage, bonus, repeat]
   );
 
   const rollValues = useDiceRollStore((state) => state.rollValues);
@@ -95,6 +97,8 @@ function DicePickedControls() {
   const setBonus = useDiceControlsStore((state) => state.setDiceBonus);
   const advantage = useDiceControlsStore((state) => state.diceAdvantage);
   const setAdvantage = useDiceControlsStore((state) => state.setDiceAdvantage);
+  const repeat = useDiceControlsStore((state) => state.diceRepeat);
+  const setRepeat = useDiceControlsStore((state) => state.setDiceRepeat);
 
   const resetDiceCounts = useDiceControlsStore(
     (state) => state.resetDiceCounts
@@ -104,10 +108,10 @@ function DicePickedControls() {
 
   function handleRoll() {
     if (hasDice && rollPressTime) {
-      const dice = getDiceToRoll(counts, advantage, diceById);
+      const roll = getDiceRoll(counts, advantage, diceById, bonus, hidden, repeat);
       const activeTimeSeconds = (performance.now() - rollPressTime) / 1000;
       const speedMultiplier = Math.max(1, Math.min(10, activeTimeSeconds * 2));
-      startRoll({ dice, bonus, hidden }, speedMultiplier);
+      startRoll(roll, speedMultiplier);
 
       const rolledDiceById: Record<string, Die> = {};
       for (const id of Object.keys(counts)) {
@@ -115,7 +119,7 @@ function DicePickedControls() {
           rolledDiceById[id] = diceById[id];
         }
       }
-      pushRecentRoll({ advantage, counts, bonus, diceById: rolledDiceById });
+      pushRecentRoll({ advantage, counts, bonus, repeat, diceById: rolledDiceById });
 
       handleReset();
     }
@@ -126,6 +130,7 @@ function DicePickedControls() {
     resetDiceCounts();
     setBonus(0);
     setAdvantage(null);
+    setRepeat(1);
   }
 
   const rollPressTime = useDiceControlsStore(

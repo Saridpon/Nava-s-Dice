@@ -82,3 +82,19 @@ export function getCombinedDiceValue(
     return currentValues.reduce((a, b) => a + b) + bonus;
   }
 }
+
+/** Return each independent result from a repeated roll. */
+export function getRepeatedDiceValues(
+  dice: Dice,
+  values: Record<string, number>
+): number[] | null {
+  if (!('repeat' in dice) || !(dice as Dice & { repeat?: number }).repeat || (dice as Dice & { repeat?: number }).repeat! < 2) return null;
+  const results: number[] = [];
+  for (const entry of dice.dice) {
+    if (!isDice(entry)) return null;
+    const result = getCombinedDiceValue(entry, values);
+    if (result === null) return null;
+    results.push(result);
+  }
+  return results;
+}

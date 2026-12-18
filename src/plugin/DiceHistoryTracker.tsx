@@ -12,13 +12,13 @@ import FileDownloadIcon from "@mui/icons-material/FileDownloadRounded";
 import RestartAltIcon from "@mui/icons-material/RestartAltRounded";
 import { useDiceRollStore } from "../dice/store";
 import { getDieFromDice } from "../helpers/getDieFromDice";
-import { getCombinedDiceValue } from "../helpers/getCombinedDiceValue";
+import { getCombinedDiceValue, getRepeatedDiceValues } from "../helpers/getCombinedDiceValue";
 import { getPluginId } from "./getPluginId";
 
  type RollEntry = {
   id: string; playerId: string; playerName: string; notation: string;
   dice: { type: string; value: number }[]; modifier: number; total: number;
-  timestamp: number; highlighted: boolean; highlightColor: string; note: string;
+  timestamp: number; highlighted: boolean; highlightColor: string; note: string; results?: number[];
   sessionId: string;
 };
  type Session = { id: string; startedAt: number; rolls: RollEntry[] };
@@ -34,7 +34,8 @@ function notationFor(roll: any, dice: {type:string;value:number}[]) {
   for (const die of dice) groups[die.type] = (groups[die.type] || 0) + 1;
   const diceText = Object.entries(groups).map(([type,count]) => `${count}${type.toLowerCase()}`).join(" + ");
   const bonus = Number(roll?.bonus || 0);
-  return `${diceText || "Dice"}${bonus ? ` ${bonus > 0 ? "+" : "-"} ${Math.abs(bonus)}` : ""}`;
+  const repeat = Number(roll?.repeat || 1);
+  return `${repeat > 1 ? `${repeat} × ` : ""}${diceText || "Dice"}${bonus ? ` ${bonus > 0 ? "+" : "-"} ${Math.abs(bonus)}` : ""}`;
 }
 
 export function DiceHistoryTracker() {
@@ -83,7 +84,8 @@ export function DiceHistoryTracker() {
    const values: Record<string,number> = {};
    for (const die of dice) values[die.id] = Number(state.rollValues[die.id]);
    const dieResults = dice.map(d => ({ type: d.type, value: values[d.id] === 0 && d.type === "D10" ? 10 : values[d.id] }));
-   const total = getCombinedDiceValue(roll, values);
+   const results = getRepeatedDiceValues(roll, values) || undefined;
+   const total = results ? results.reduce((sum, value) => sum + value, 0) : getCombinedDiceValue(roll, values);
    if (total === null) return;
    void (async () => {
     try {
@@ -95,7 +97,7 @@ export function DiceHistoryTracker() {
       id: `${playerId}-${dice.map(d=>d.id).join("-")}`, playerId, playerName,
       notation: notationFor(roll,dieResults), dice: dieResults,
       modifier: Number(roll.bonus || 0), total, timestamp: Date.now(),
-      highlighted: false, highlightColor: "#f6c453", note: "", sessionId: session.id
+      highlighted: false, highlightColor: "#f6c453", note: "", results, sessionId: session.id
      };
      if (session.rolls.some(r=>r.id===entry.id)) return;
      const next = { ...current, sessions: current.sessions.map(s => s.id === session.id ? {...s, rolls:[...s.rolls,entry]} : s) };
@@ -107,7 +109,7 @@ export function DiceHistoryTracker() {
 
  const active = data.sessions.find(s=>s.id===(selectedSessionId || data.activeSessionId)) || data.sessions.find(s=>s.id===data.activeSessionId) || data.sessions[data.sessions.length-1];
  const players = useMemo(()=>Array.from(new Set((active?.rolls || []).map(r=>r.playerName))).sort(),[active]);
- const visible = useMemo(()=>[...(active?.rolls || [])].reverse().filter(r=>(filter==="all" || r.playerName===filter) && (`${r.playerName} ${r.notation} ${r.total} ${r.note}`).toLowerCase().includes(search.toLowerCase())),[active,filter,search]);
+ const visible = useMemo(()=>[...(active?.rolls || [])].reverse().filter(r=>(filter==="all" || r.playerName===filter) && (`${r.playerName} ${r.notation} ${r.results?.join("|") || r.total} ${r.note}`).toLowerCase().includes(search.toLowerCase())),[active,filter,search]);
 
  async function updateRoll(id:string, patch:Partial<RollEntry>) {
   setBusy(true); setError("");
@@ -135,7 +137,7 @@ export function DiceHistoryTracker() {
  }
  function exportJson() { downloadFile(JSON.stringify({roomId,data},null,2),"application/json","dice-history.json"); }
  function exportCsv() {
-  const rows = [["Session","Timestamp","Player","Notation","Dice","Total","Highlighted","Note"], ...data.sessions.flatMap(s=>s.rolls.map(r=>[s.id,new Date(r.timestamp).toISOString(),r.playerName,r.notation,r.dice.map(d=>`${d.type}:${d.value}`).join(";"),String(r.total),String(r.highlighted),r.note]))];
+  const rows = [["Session","Timestamp","Player","Notation","Dice","Total","Highlighted","Note"], ...data.sessions.flatMap(s=>s.rolls.map(r=>[s.id,new Date(r.timestamp).toISOString(),r.playerName,r.notation,r.dice.map(d=>`${d.type}:${d.value}`).join(";"),r.results?.join(" | ") || String(r.total),String(r.highlighted),r.note]))];
   const csv = rows.map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(",")).join("\n");
   downloadFile(csv,"text/csv;charset=utf-8","dice-history.csv");
  }
@@ -195,7 +197,7 @@ export function DiceHistoryTracker() {
   </Typography>
 </div>
        <Stack direction="row" alignItems="center">
-        <Typography variant="h5" fontWeight={800} sx={{color:"#000"}}>{r.total}</Typography>
+        <Typography variant="h5" fontWeight={800} sx={{color:"#000"}}>{r.results?.join(" | ") || r.total}</Typography>
         <IconButton size="small" disabled={busy} onClick={()=>updateRoll(r.id,{highlighted:!r.highlighted})}>{r.highlighted?<StarIcon color="warning"/>:<StarBorderIcon/>}</IconButton>
        </Stack>
       </Stack>

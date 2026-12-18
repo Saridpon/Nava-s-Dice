@@ -15,7 +15,7 @@ import { RecentRoll, useDiceHistoryStore } from "./history";
 import { DicePreview } from "../previews/DicePreview";
 import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
-import { getDiceToRoll, useDiceControlsStore } from "./store";
+import { getDiceRoll, useDiceControlsStore } from "./store";
 
 export function DiceHistory() {
   const startRoll = useDiceRollStore((state) => state.startRoll);
@@ -23,16 +23,17 @@ export function DiceHistory() {
   const hidden = useDiceControlsStore((state) => state.diceHidden);
   const setBonus = useDiceControlsStore((state) => state.setDiceBonus);
   const setAdvantage = useDiceControlsStore((state) => state.setDiceAdvantage);
+  const setRepeat = useDiceControlsStore((state) => state.setDiceRepeat);
   const resetDiceCounts = useDiceControlsStore(
     (state) => state.resetDiceCounts
   );
 
   function handleRoll(roll: RecentRoll) {
-    const dice = getDiceToRoll(roll.counts, roll.advantage, roll.diceById);
-    startRoll({ dice, bonus: roll.bonus, hidden });
+    startRoll(getDiceRoll(roll.counts, roll.advantage, roll.diceById, roll.bonus, hidden, roll.repeat || 1));
     resetDiceCounts();
     setBonus(0);
     setAdvantage(null);
+    setRepeat(1);
     handleClose();
   }
 
@@ -142,6 +143,7 @@ function RecentRollChip({
           {recentRoll.advantage !== null && (
             <span>{recentRoll.advantage === "ADVANTAGE" ? "Adv" : "Dis"}</span>
           )}
+          {recentRoll.repeat > 1 && <span>×{recentRoll.repeat}</span>}
         </Stack>
       }
       variant="filled"

@@ -7,7 +7,7 @@ import Grow from "@mui/material/Grow";
 import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
 
-import { getCombinedDiceValue } from "../helpers/getCombinedDiceValue";
+import { getCombinedDiceValue, getRepeatedDiceValues } from "../helpers/getCombinedDiceValue";
 import { DiceRoll } from "../types/DiceRoll";
 import { Die, isDie } from "../types/Die";
 import { Dice, isDice } from "../types/Dice";
@@ -27,6 +27,7 @@ export function DiceResults({
   const finalValue = useMemo(() => {
     return getCombinedDiceValue(diceRoll, rollValues);
   }, [diceRoll, rollValues]);
+  const repeatedValues = useMemo(() => getRepeatedDiceValues(diceRoll, rollValues), [diceRoll, rollValues]);
 
   return (
     <Stack alignItems="center" maxHeight="calc(100vh - 100px)">
@@ -40,7 +41,7 @@ export function DiceResults({
           color="inherit"
         >
           <Typography variant="h4" color="white">
-            {finalValue}
+            {repeatedValues ? repeatedValues.join(" | ") : finalValue}
           </Typography>
         </Button>
       </Tooltip>

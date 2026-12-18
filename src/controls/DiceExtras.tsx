@@ -5,6 +5,8 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Menu from "@mui/material/Menu";
 import Tooltip from "@mui/material/Tooltip";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 
 import { DieBonus } from "./DieBonus";
 import { DieAdvantage } from "./DieAdvantage";
@@ -16,6 +18,8 @@ export function DiceExtras() {
   const setBonus = useDiceControlsStore((state) => state.setDiceBonus);
   const advantage = useDiceControlsStore((state) => state.diceAdvantage);
   const setAdvantage = useDiceControlsStore((state) => state.setDiceAdvantage);
+  const repeat = useDiceControlsStore((state) => state.diceRepeat);
+  const setRepeat = useDiceControlsStore((state) => state.setDiceRepeat);
 
   const clearRoll = useDiceRollStore((state) => state.clearRoll);
   const roll = useDiceRollStore((state) => state.roll);
@@ -91,6 +95,18 @@ export function DiceExtras() {
               clearRollIfNeeded();
             }}
           />
+          <Divider variant="middle" />
+          <Stack direction="row" alignItems="center" gap={1} px={2} py={1}>
+            <Typography variant="body2">Repeat</Typography>
+            <TextField
+              size="small"
+              type="number"
+              inputProps={{ min: 1, max: 20 }}
+              value={repeat}
+              onChange={(event) => { setRepeat(Number(event.target.value)); clearRollIfNeeded(); }}
+              sx={{ width: 74 }}
+            />
+          </Stack>
         </Stack>
       </Menu>
     </>

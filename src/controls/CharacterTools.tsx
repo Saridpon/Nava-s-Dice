@@ -17,7 +17,7 @@ import ZoomOutIcon from "@mui/icons-material/ZoomOutRounded";
 import CloseIcon from "@mui/icons-material/CloseRounded";
 import PlayArrowIcon from "@mui/icons-material/PlayArrowRounded";
 import EditIcon from "@mui/icons-material/EditRounded";
-import { useDiceControlsStore, getDiceToRoll } from "./store";
+import { Advantage, useDiceControlsStore, getDiceToRoll } from "./store";
 import { useDiceRollStore } from "../dice/store";
 import { importCharacterFile } from "../characters/import";
 import { ABILITIES, ABILITY_NAMES, AbilityKey, AttackEntry, CharacterPreset, CustomRoll } from "../characters/types";
@@ -43,7 +43,7 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
   const [open,setOpen]=useState(standalone); const [tab,setTab]=useState(0); const [characters,setCharacters]=useState<CharacterPreset[]>(()=>readStorage(CHARACTER_KEY,[]));
   const [selectedId,setSelectedId]=useState(""); const [rolls,setRolls]=useState<CustomRoll[]>(()=>readStorage(ROLLS_KEY,[]));
   const [zoom,setZoom]=useState(()=>readStorage<number>(WINDOW_KEY,1)); const [error,setError]=useState(""); const [editingRoll,setEditingRoll]=useState("");
-  const [rollName,setRollName]=useState(""); const [rollFormula,setRollFormula]=useState("1d20+0"); const [rollIcon,setRollIcon]=useState("🎲");
+  const [rollName,setRollName]=useState(""); const [rollFormula,setRollFormula]=useState("1d20+0"); const [rollIcon,setRollIcon]=useState("🎲"); const [rollAdvantage,setRollAdvantage]=useState<Advantage>(null); const [rollRepeat,setRollRepeat]=useState(1);
   const fileRef=useRef<HTMLInputElement>(null);
   const selected=characters.find(c=>c.id===selectedId) || characters[0];
   const setCount=useDiceControlsStore(s=>s.changeDieCount); const resetCounts=useDiceControlsStore(s=>s.resetDiceCounts);
@@ -56,23 +56,23 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
 
   async function openCharacterWindow() {
     if (OBR.isAvailable) {
-      await OBR.modal.open({ id: CHARACTER_MODAL_ID, url: "/Nava-s-Dice/character.html", fullScreen: true, hideBackdrop: true, hidePaper: true });
+      await OBR.popover.open({ id: CHARACTER_MODAL_ID, url: "/Nava-s-Dice/character.html", width: 920, height: 760, anchorReference: "POSITION", anchorPosition: { left: 90, top: 90 }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" }, hidePaper: true, disableClickAway: true });
     } else {
       setOpen(true);
     }
   }
   function closeCharacterWindow() {
     if (standalone && OBR.isAvailable) {
-      void OBR.modal.close(CHARACTER_MODAL_ID);
+      void OBR.popover.close(CHARACTER_MODAL_ID);
     } else {
       setOpen(false);
     }
   }
 
-  function selectFormula(formula:string,auto=false) {
+  function selectFormula(formula:string,auto=false, rollAdvantage:Advantage=null, rollRepeat=1) {
     if (standalone && window.BroadcastChannel) {
       const channel = new BroadcastChannel(getPluginId("character-rolls"));
-      channel.postMessage({ formula, auto });
+      channel.postMessage({ formula, auto, advantage: rollAdvantage, repeat: rollRepeat });
       channel.close();
       setError("");
       return;
@@ -81,14 +81,14 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
       const parsed=parseDiceFormula(formula); const counts:Record<string,number>={};
       for(const die of diceSet.dice) counts[die.id]=0;
       Object.entries(parsed.counts).forEach(([type,count])=>{const die=diceSet.dice.find(item=>item.type===type);if(die)counts[die.id]=count;});
-      resetCounts(); Object.entries(counts).forEach(([id,count])=>setCount(id,count)); setBonus(parsed.bonus); setAdvantage(null); clearRoll();
-      if(auto) { const dice=getDiceToRoll(counts,null,diceById); startRoll({dice,bonus:parsed.bonus,hidden:false}); }
+      resetCounts(); Object.entries(counts).forEach(([id,count])=>setCount(id,count)); setBonus(parsed.bonus); setAdvantage(rollAdvantage); clearRoll();
+      if(auto) { const dice=getDiceToRoll(counts,rollAdvantage,diceById); startRoll({dice,bonus:parsed.bonus,hidden:false}); }
       setError("");
     } catch(e) { setError(e instanceof Error?e.message:"Invalid dice formula"); }
   }
   function addRoll(name:string,formula:string,category:CustomRoll["category"],icon="🎲") {
     if(!formula) return; try { parseDiceFormula(formula); } catch(e) { setError(e instanceof Error?e.message:"Invalid formula"); return; }
-    const item:CustomRoll={id:`roll-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,formula,icon,favorite:false,category};
+    const item:CustomRoll={id:`roll-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,formula,icon,favorite:false,category,advantage:rollAdvantage,repeat:rollRepeat};
     saveRolls([...rolls,item]);
   }
   function addAttackRolls(character:CharacterPreset, baseRolls:CustomRoll[]=rolls) {
@@ -155,9 +155,9 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
             </>:<Typography color="text.secondary" textAlign="center" sx={{py:4}}>Create a character or import an XLSX, CSV or JSON file.</Typography>}
           </Stack>}
           {tab===1 && <Stack spacing={1.5} sx={{pt:1.5}}>
-            <Paper variant="outlined" sx={{p:1.25}}><Typography fontWeight={700} gutterBottom>{editingRoll?"Edit custom roll":"Create custom roll"}</Typography><Stack direction="row" spacing={1}><TextField size="small" label="Name" value={rollName} onChange={e=>setRollName(e.target.value)} fullWidth/><TextField size="small" label="Icon" value={rollIcon} onChange={e=>setRollIcon(e.target.value)} sx={{width:80}}/></Stack><Stack direction="row" spacing={1} sx={{mt:1}}><TextField size="small" label="Formula" value={rollFormula} onChange={e=>setRollFormula(e.target.value)} fullWidth helperText="Example: 1d20+6, 2d6+3"/><Button variant="contained" onClick={()=>{if(editingRoll){try{parseDiceFormula(rollFormula);saveRolls(rolls.map(r=>r.id===editingRoll?{...r,name:rollName||"Custom Roll",formula:rollFormula,icon:rollIcon}:r));setEditingRoll("");setRollName("");}catch(e){setError(e instanceof Error?e.message:"Invalid formula");}}else{addRoll(rollName||"Custom Roll",rollFormula,"custom",rollIcon);setRollName("");}}}>{editingRoll?"Save":"Add"}</Button></Stack></Paper>
+            <Paper variant="outlined" sx={{p:1.25}}><Typography fontWeight={700} gutterBottom>{editingRoll?"Edit custom roll":"Create custom roll"}</Typography><Stack direction="row" spacing={1}><TextField size="small" label="Name" value={rollName} onChange={e=>setRollName(e.target.value)} fullWidth/><TextField size="small" label="Icon" value={rollIcon} onChange={e=>setRollIcon(e.target.value)} sx={{width:80}}/></Stack><Stack direction="row" spacing={1} sx={{mt:1}}><TextField size="small" label="Formula" value={rollFormula} onChange={e=>setRollFormula(e.target.value)} fullWidth helperText="Example: 1d20+6, 2d6+3"/><TextField select SelectProps={{native:true}} size="small" label="Roll" value={rollAdvantage || "NORMAL"} onChange={e=>setRollAdvantage(e.target.value === "NORMAL" ? null : e.target.value as Advantage)} sx={{width:120}}><option value="NORMAL">Normal</option><option value="ADVANTAGE">Adv</option><option value="DISADVANTAGE">Dis</option></TextField><TextField size="small" type="number" label="Repeat" value={rollRepeat} inputProps={{min:1,max:20}} onChange={e=>setRollRepeat(Math.max(1,Math.min(20,Number(e.target.value)||1)))} sx={{width:90}}/><Button variant="contained" onClick={()=>{if(editingRoll){try{parseDiceFormula(rollFormula);saveRolls(rolls.map(r=>r.id===editingRoll?{...r,name:rollName||"Custom Roll",formula:rollFormula,icon:rollIcon,advantage:rollAdvantage,repeat:rollRepeat}:r));setEditingRoll("");setRollName("");}catch(e){setError(e instanceof Error?e.message:"Invalid formula");}}else{addRoll(rollName||"Custom Roll",rollFormula,"custom",rollIcon);setRollName("");}}}>{editingRoll?"Save":"Add"}</Button></Stack></Paper>
             <Stack direction="row" justifyContent="space-between" alignItems="center"><Typography variant="subtitle2">Saved rolls</Typography><Typography variant="caption" color="text.secondary">Favourites appear first</Typography></Stack>
-            {sortedRolls.map(roll=><Paper key={roll.id} variant="outlined" sx={{p:1}}><Stack direction="row" alignItems="center" spacing={1}><Typography fontSize="1.2rem">{roll.icon}</Typography><div style={{flex:1,minWidth:0}}><Typography fontWeight={600} noWrap>{roll.name}</Typography><Typography variant="caption" color="text.secondary">{roll.formula} · {roll.category}</Typography></div><Tooltip title="Select formula"><IconButton size="small" onClick={()=>selectFormula(roll.formula,false)}><CasinoIcon/></IconButton></Tooltip><Tooltip title="Roll now"><IconButton size="small" color="primary" onClick={()=>selectFormula(roll.formula,true)}><PlayArrowIcon/></IconButton></Tooltip><Tooltip title="Favourite"><IconButton size="small" onClick={()=>saveRolls(rolls.map(r=>r.id===roll.id?{...r,favorite:!r.favorite}:r))}>{roll.favorite?<StarIcon color="warning"/>:<StarBorderIcon/>}</IconButton></Tooltip><Tooltip title="Edit"><IconButton size="small" onClick={()=>{setEditingRoll(roll.id);setRollName(roll.name);setRollFormula(roll.formula);setRollIcon(roll.icon);}}><EditIcon/></IconButton></Tooltip><Tooltip title="Delete"><IconButton size="small" onClick={()=>saveRolls(rolls.filter(r=>r.id!==roll.id))}><DeleteIcon/></IconButton></Tooltip></Stack></Paper>)}
+            {sortedRolls.map(roll=><Paper key={roll.id} variant="outlined" sx={{p:1}}><Stack direction="row" alignItems="center" spacing={1}><Typography fontSize="1.2rem">{roll.icon}</Typography><div style={{flex:1,minWidth:0}}><Typography fontWeight={600} noWrap>{roll.name}</Typography><Typography variant="caption" color="text.secondary">{roll.formula} · {roll.category}{roll.advantage?` · ${roll.advantage === "ADVANTAGE" ? "Adv" : "Dis"}`:""}{(roll.repeat||1)>1?` · ×${roll.repeat}`:""}</Typography></div><Tooltip title="Select formula"><IconButton size="small" onClick={()=>selectFormula(roll.formula,false,roll.advantage||null,roll.repeat||1)}><CasinoIcon/></IconButton></Tooltip><Tooltip title="Roll now"><IconButton size="small" color="primary" onClick={()=>selectFormula(roll.formula,true,roll.advantage||null,roll.repeat||1)}><PlayArrowIcon/></IconButton></Tooltip><Tooltip title="Favourite"><IconButton size="small" onClick={()=>saveRolls(rolls.map(r=>r.id===roll.id?{...r,favorite:!r.favorite}:r))}>{roll.favorite?<StarIcon color="warning"/>:<StarBorderIcon/>}</IconButton></Tooltip><Tooltip title="Edit"><IconButton size="small" onClick={()=>{setEditingRoll(roll.id);setRollName(roll.name);setRollFormula(roll.formula);setRollIcon(roll.icon);setRollAdvantage(roll.advantage||null);setRollRepeat(roll.repeat||1);}}><EditIcon/></IconButton></Tooltip><Tooltip title="Delete"><IconButton size="small" onClick={()=>saveRolls(rolls.filter(r=>r.id!==roll.id))}><DeleteIcon/></IconButton></Tooltip></Stack></Paper>)}
             {sortedRolls.length===0&&<Typography color="text.secondary" textAlign="center" sx={{py:3}}>No saved rolls yet. Create one above or generate rolls from a character.</Typography>}
           </Stack>}
           {error&&<Typography color="error" variant="caption" sx={{display:"block",mt:1}}>{error}</Typography>}

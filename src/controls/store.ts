@@ -4,6 +4,7 @@ import { diceSets } from "../sets/diceSets";
 import { Dice } from "../types/Dice";
 import { DiceSet } from "../types/DiceSet";
 import { Die } from "../types/Die";
+import { DiceRoll } from "../types/DiceRoll";
 import { generateDiceId } from "../helpers/generateDiceId";
 
 export type Advantage = "ADVANTAGE" | "DISADVANTAGE" | null;
@@ -16,6 +17,7 @@ interface DiceControlsState {
   diceCounts: DiceCounts;
   diceBonus: number;
   diceAdvantage: Advantage;
+  diceRepeat: number;
   diceHidden: boolean;
   diceRollPressTime: number | null;
   fairnessTesterOpen: boolean;
@@ -25,6 +27,7 @@ interface DiceControlsState {
   incrementDieCount: (id: string) => void;
   decrementDieCount: (id: string) => void;
   setDiceAdvantage: (advantage: Advantage) => void;
+  setDiceRepeat: (repeat: number) => void;
   setDiceBonus: (bonus: number) => void;
   toggleDiceHidden: () => void;
   setDiceRollPressTime: (time: number | null) => void;
@@ -43,6 +46,7 @@ export const useDiceControlsStore = create<DiceControlsState>()(
     diceCounts: initialDiceCounts,
     diceBonus: 0,
     diceAdvantage: null,
+    diceRepeat: 1,
     diceHidden: false,
     diceRollPressTime: null,
     fairnessTesterOpen: false,
@@ -101,6 +105,11 @@ export const useDiceControlsStore = create<DiceControlsState>()(
     setDiceAdvantage(advantage) {
       set((state) => {
         state.diceAdvantage = advantage;
+      });
+    },
+    setDiceRepeat(repeat) {
+      set((state) => {
+        state.diceRepeat = Math.max(1, Math.min(20, Math.floor(repeat) || 1));
       });
     },
     toggleDiceHidden() {
@@ -199,4 +208,23 @@ export function getDiceToRoll(
     }
   }
   return dice;
+}
+
+/** Create one roll, or independent repeated copies of that roll. */
+export function getDiceRoll(
+  counts: DiceCounts,
+  advantage: Advantage,
+  diceById: Record<string, Die>,
+  bonus: number,
+  hidden: boolean,
+  repeat = 1
+): DiceRoll {
+  const copies = Math.max(1, Math.min(20, Math.floor(repeat) || 1));
+  if (copies === 1) return { dice: getDiceToRoll(counts, advantage, diceById), bonus, hidden };
+  return {
+    dice: Array.from({ length: copies }, () => ({ dice: getDiceToRoll(counts, advantage, diceById), bonus })),
+    combination: "NONE",
+    hidden,
+    repeat: copies,
+  };
 }

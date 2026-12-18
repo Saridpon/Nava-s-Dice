@@ -7,6 +7,6 @@ export type CharacterPreset = {
   savingThrows: Record<AbilityKey, { bonus: number; proficient: boolean }>;
   skills: SkillEntry[]; attacks: AttackEntry[]; importedFrom?: string;
 };
-export type CustomRoll = { id: string; name: string; formula: string; icon: string; favorite: boolean; category: "custom" | "attack" | "damage" | "skill" | "save" | "ability" };
+export type CustomRoll = { id: string; name: string; formula: string; icon: string; favorite: boolean; category: "custom" | "attack" | "damage" | "skill" | "save" | "ability"; advantage?: "ADVANTAGE" | "DISADVANTAGE" | null; repeat?: number };
 export const ABILITIES: AbilityKey[] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
 export const ABILITY_NAMES: Record<AbilityKey, string> = { STR: "Strength", DEX: "Dexterity", CON: "Constitution", INT: "Intelligence", WIS: "Wisdom", CHA: "Charisma" };

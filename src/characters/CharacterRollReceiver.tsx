@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 
-import { getDiceToRoll, useDiceControlsStore } from "../controls/store";
+import { Advantage, getDiceRoll, useDiceControlsStore } from "../controls/store";
 import { useDiceRollStore } from "../dice/store";
 import { parseDiceFormula } from "./formula";
 import { getPluginId } from "../plugin/getPluginId";
 
-type CharacterRollCommand = { formula: string; auto: boolean };
+type CharacterRollCommand = { formula: string; auto: boolean; advantage?: Advantage; repeat?: number };
 
 /** Receives quick-roll choices from the separate Character modal. */
 export function CharacterRollReceiver() {
@@ -13,6 +13,7 @@ export function CharacterRollReceiver() {
   const changeDieCount = useDiceControlsStore((state) => state.changeDieCount);
   const setDiceBonus = useDiceControlsStore((state) => state.setDiceBonus);
   const setDiceAdvantage = useDiceControlsStore((state) => state.setDiceAdvantage);
+  const setDiceRepeat = useDiceControlsStore((state) => state.setDiceRepeat);
   const clearRoll = useDiceRollStore((state) => state.clearRoll);
   const startRoll = useDiceRollStore((state) => state.startRoll);
 
@@ -34,15 +35,22 @@ export function CharacterRollReceiver() {
         resetCounts();
         for (const [id, count] of Object.entries(counts)) changeDieCount(id, count);
         setDiceBonus(parsed.bonus);
-        setDiceAdvantage(null);
+        setDiceAdvantage(data.advantage || null);
+        setDiceRepeat(data.repeat || 1);
         clearRoll();
-        if (data.auto) startRoll({ dice: getDiceToRoll(counts, null, controls.diceById), bonus: parsed.bonus, hidden: false });
+        if (data.auto) {
+          startRoll(getDiceRoll(counts, data.advantage || null, controls.diceById, parsed.bonus, false, data.repeat || 1));
+          resetCounts();
+          setDiceBonus(0);
+          setDiceAdvantage(null);
+          setDiceRepeat(1);
+        }
       } catch (error) {
         console.error("Unable to apply character quick roll", error);
       }
     };
     return () => channel.close();
-  }, [changeDieCount, clearRoll, resetCounts, setDiceAdvantage, setDiceBonus, startRoll]);
+  }, [changeDieCount, clearRoll, resetCounts, setDiceAdvantage, setDiceBonus, setDiceRepeat, startRoll]);
 
   return null;
 }
