@@ -1,4 +1,5 @@
 import { ChangeEvent, PointerEvent as ReactPointerEvent, SyntheticEvent, useMemo, useRef, useState } from "react";
+import OBR from "@owlbear-rodeo/sdk";
 import {
   Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
   FormControlLabel, IconButton, Paper, Stack, Tab, Tabs, TextField, Tooltip, Typography
@@ -21,10 +22,12 @@ import { useDiceRollStore } from "../dice/store";
 import { importCharacterFile } from "../characters/import";
 import { ABILITIES, ABILITY_NAMES, AbilityKey, AttackEntry, CharacterPreset, CustomRoll } from "../characters/types";
 import { parseDiceFormula } from "../characters/formula";
+import { getPluginId } from "../plugin/getPluginId";
 
 const CHARACTER_KEY = "dice-history-track.characters.v1";
 const ROLLS_KEY = "dice-history-track.custom-rolls.v1";
 const WINDOW_KEY = "dice-history-track.window.v1";
+const CHARACTER_MODAL_ID = getPluginId("character-tools");
 const emptyAbilities = () => ({ STR:{score:10,modifier:0},DEX:{score:10,modifier:0},CON:{score:10,modifier:0},INT:{score:10,modifier:0},WIS:{score:10,modifier:0},CHA:{score:10,modifier:0} });
 const newCharacter = (): CharacterPreset => ({ id:`character-${Date.now()}`, name:"New Character", className:"", level:1, proficiencyBonus:2, abilities:emptyAbilities(), savingThrows:Object.fromEntries(ABILITIES.map(a=>[a,{bonus:0,proficient:false}])) as CharacterPreset["savingThrows"], skills:[], attacks:[] });
 const readStorage = <T,>(key:string, fallback:T):T => { try { const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
@@ -36,8 +39,8 @@ function DraggablePaper(props:any) {
   return <Paper {...props} onPointerDown={down} onPointerMove={move} onPointerUp={up} sx={{...props.sx,position:"relative",left:offset.x,top:offset.y,resize:"both",overflow:"auto",width:"min(720px, 94vw)",height:"min(780px, 88vh)",maxWidth:"none",m:1}}/>;
 }
 
-export function CharacterTools() {
-  const [open,setOpen]=useState(false); const [tab,setTab]=useState(0); const [characters,setCharacters]=useState<CharacterPreset[]>(()=>readStorage(CHARACTER_KEY,[]));
+export function CharacterTools({ standalone = false }: { standalone?: boolean }) {
+  const [open,setOpen]=useState(standalone); const [tab,setTab]=useState(0); const [characters,setCharacters]=useState<CharacterPreset[]>(()=>readStorage(CHARACTER_KEY,[]));
   const [selectedId,setSelectedId]=useState(""); const [rolls,setRolls]=useState<CustomRoll[]>(()=>readStorage(ROLLS_KEY,[]));
   const [zoom,setZoom]=useState(()=>readStorage<number>(WINDOW_KEY,1)); const [error,setError]=useState(""); const [editingRoll,setEditingRoll]=useState("");
   const [rollName,setRollName]=useState(""); const [rollFormula,setRollFormula]=useState("1d20+0"); const [rollIcon,setRollIcon]=useState("🎲");
@@ -51,7 +54,29 @@ export function CharacterTools() {
   const saveRolls=(next:CustomRoll[])=>{setRolls(next);localStorage.setItem(ROLLS_KEY,JSON.stringify(next));};
   const sortedRolls=useMemo(()=>[...rolls].sort((a,b)=>Number(b.favorite)-Number(a.favorite)),[rolls]);
 
+  async function openCharacterWindow() {
+    if (OBR.isAvailable) {
+      await OBR.modal.open({ id: CHARACTER_MODAL_ID, url: "/Nava-s-Dice/character.html", fullScreen: true, hideBackdrop: true, hidePaper: true });
+    } else {
+      setOpen(true);
+    }
+  }
+  function closeCharacterWindow() {
+    if (standalone && OBR.isAvailable) {
+      void OBR.modal.close(CHARACTER_MODAL_ID);
+    } else {
+      setOpen(false);
+    }
+  }
+
   function selectFormula(formula:string,auto=false) {
+    if (standalone && window.BroadcastChannel) {
+      const channel = new BroadcastChannel(getPluginId("character-rolls"));
+      channel.postMessage({ formula, auto });
+      channel.close();
+      setError("");
+      return;
+    }
     try {
       const parsed=parseDiceFormula(formula); const counts:Record<string,number>={};
       for(const die of diceSet.dice) counts[die.id]=0;
@@ -94,14 +119,14 @@ export function CharacterTools() {
     const map=new Map(rolls.map(r=>[r.id,r])); next.forEach(r=>map.set(r.id,r)); addAttackRolls(character,Array.from(map.values()));
   }
   return <>
-    <Tooltip title="Character presets & quick rolls"><IconButton onClick={()=>setOpen(true)} size="large"><PersonIcon/></IconButton></Tooltip>
-    <Dialog open={open} onClose={()=>setOpen(false)} PaperComponent={DraggablePaper} maxWidth={false} fullWidth={false} BackdropProps={{sx:{backgroundColor:"rgba(0,0,0,.35)"}}}>
+    {!standalone && <Tooltip title="Open Character & Quick Rolls"><IconButton onClick={openCharacterWindow} size="large"><PersonIcon/></IconButton></Tooltip>}
+    <Dialog open={open} onClose={closeCharacterWindow} PaperComponent={DraggablePaper} maxWidth={false} fullWidth={false} BackdropProps={{sx:{backgroundColor:"rgba(0,0,0,.12)"}}}>
       <DialogTitle data-drag-handle="true" sx={{cursor:"move",display:"flex",alignItems:"center",gap:1,pb:1}}>
         <PersonIcon/><div style={{flex:1}}><Typography fontWeight={700}>Character & Quick Rolls</Typography><Typography variant="caption" color="text.secondary">Drag this title to move · Resize from the bottom-right corner</Typography></div>
         <Tooltip title="Zoom out"><IconButton size="small" onClick={()=>{const z=Math.max(.7,Math.round((zoom-.1)*10)/10);setZoom(z);localStorage.setItem(WINDOW_KEY,JSON.stringify(z));}}><ZoomOutIcon/></IconButton></Tooltip>
         <Chip size="small" label={`${Math.round(zoom*100)}%`}/>
         <Tooltip title="Zoom in"><IconButton size="small" onClick={()=>{const z=Math.min(1.5,Math.round((zoom+.1)*10)/10);setZoom(z);localStorage.setItem(WINDOW_KEY,JSON.stringify(z));}}><ZoomInIcon/></IconButton></Tooltip>
-        <IconButton onClick={()=>setOpen(false)} size="small"><CloseIcon/></IconButton>
+        <IconButton onClick={closeCharacterWindow} size="small"><CloseIcon/></IconButton>
       </DialogTitle>
       <Divider/>
       <DialogContent sx={{p:1.5,overflow:"auto"}}>
@@ -138,7 +163,7 @@ export function CharacterTools() {
           {error&&<Typography color="error" variant="caption" sx={{display:"block",mt:1}}>{error}</Typography>}
         </div>
       </DialogContent>
-      <DialogActions><Typography variant="caption" color="text.secondary" sx={{mr:"auto"}}>Presets and custom rolls are saved in this browser.</Typography><Button onClick={()=>setOpen(false)}>Close</Button></DialogActions>
+      <DialogActions><Typography variant="caption" color="text.secondary" sx={{mr:"auto"}}>Presets and custom rolls are saved in this browser.</Typography><Button onClick={closeCharacterWindow}>Close</Button></DialogActions>
     </Dialog>
   </>;
 }

@@ -16,6 +16,7 @@ export default defineConfig({
         main: resolve(__dirname, "index.html"),
         popover: resolve(__dirname, "popover.html"),
         background: resolve(__dirname, "background.html"),
+        character: resolve(__dirname, "character.html"),
       },
     },
   },

@@ -8,6 +8,7 @@ import { DiceExtras } from "./DiceExtras";
 import { DiceHidden } from "./DiceHidden";
 import { DiceHistory } from "./DiceHistory";
 import { CharacterTools } from "./CharacterTools";
+import { CharacterRollReceiver } from "../characters/CharacterRollReceiver";
 
 import { FairnessTesterButton } from "../tests/FairnessTesterButton";
 
@@ -36,6 +37,7 @@ export function Sidebar() {
         <DiceExtras />
         <DiceHistory />
         <CharacterTools />
+        <CharacterRollReceiver />
         <PluginGate><DiceHistoryTracker /></PluginGate>
         <FairnessTesterButton />
         <PluginGate>
