@@ -56,16 +56,19 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
 
   async function openCharacterWindow() {
     if (OBR.isAvailable) {
-      const popup = window.open(`${import.meta.env.BASE_URL}character.html`, "lawnnice-character-tools", "popup=yes,width=760,height=800,resizable=yes,scrollbars=yes");
-      if (popup) popup.focus();
-      else setError("Allow pop-ups for Owlbear Rodeo to open Character & Quick Rolls.");
+      try {
+        await OBR.popover.open({ id: CHARACTER_MODAL_ID, url: `${import.meta.env.BASE_URL}character.html`, width: 640, height: 650, anchorReference: "POSITION", anchorPosition: { left: 560, top: 90 }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" }, disableClickAway: true });
+      } catch {
+        setError("Could not open Character & Quick Rolls.");
+      }
     } else {
       setOpen(true);
     }
   }
   function closeCharacterWindow() {
     if (standalone) {
-      window.close();
+      if (OBR.isAvailable) void OBR.popover.close(CHARACTER_MODAL_ID);
+      else window.close();
     } else {
       setOpen(false);
     }
@@ -122,9 +125,9 @@ export function CharacterTools({ standalone = false }: { standalone?: boolean })
   }
   return <>
     {!standalone && <Tooltip title={error || "Open Character & Quick Rolls"}><IconButton onClick={openCharacterWindow} size="large"><PersonIcon/></IconButton></Tooltip>}
-    <Dialog open={open} onClose={closeCharacterWindow} PaperComponent={standalone ? undefined : DraggablePaper} fullScreen={standalone} maxWidth={false} fullWidth={false}>
+    <Dialog open={open} onClose={closeCharacterWindow} PaperComponent={standalone ? undefined : DraggablePaper} fullScreen={standalone} maxWidth={false} fullWidth={false} hideBackdrop={standalone}>
       <DialogTitle data-drag-handle="true" sx={{cursor:standalone ? "default" : "move",display:"flex",alignItems:"center",gap:1,pb:1}}>
-        <PersonIcon/><div style={{flex:1,minWidth:0}}><Typography fontWeight={700}>Character & Quick Rolls</Typography><Typography variant="caption" color="text.secondary">{standalone ? "Move or resize this browser window" : "Drag this title to move · Resize from the bottom-right corner"}</Typography></div>
+        <PersonIcon/><div style={{flex:1,minWidth:0}}><Typography fontWeight={700}>Character & Quick Rolls</Typography></div>
         <Tooltip title="Zoom out"><IconButton size="small" onClick={()=>{const z=Math.max(.7,Math.round((zoom-.1)*10)/10);setZoom(z);localStorage.setItem(WINDOW_KEY,JSON.stringify(z));}}><ZoomOutIcon/></IconButton></Tooltip>
         <Chip size="small" label={`${Math.round(zoom*100)}%`}/>
         <Tooltip title="Zoom in"><IconButton size="small" onClick={()=>{const z=Math.min(1.5,Math.round((zoom+.1)*10)/10);setZoom(z);localStorage.setItem(WINDOW_KEY,JSON.stringify(z));}}><ZoomInIcon/></IconButton></Tooltip>
