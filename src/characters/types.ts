@@ -5,7 +5,7 @@ export type CharacterPreset = {
   id: string; name: string; className: string; level: number; proficiencyBonus: number;
   abilities: Record<AbilityKey, { score: number; modifier: number }>;
   savingThrows: Record<AbilityKey, { bonus: number; proficient: boolean }>;
-  skills: SkillEntry[]; attacks: AttackEntry[]; importedFrom?: string;
+  skills: SkillEntry[]; attacks: AttackEntry[]; initiativeBonus?: number; spellAttacks?: { name: string; bonus: number }[]; importedFrom?: string;
 };
 export type CustomRoll = { id: string; name: string; formula: string; icon: string; favorite: boolean; category: "custom" | "attack" | "damage" | "skill" | "save" | "ability"; advantage?: "ADVANTAGE" | "DISADVANTAGE" | null; repeat?: number };
 export const ABILITIES: AbilityKey[] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];

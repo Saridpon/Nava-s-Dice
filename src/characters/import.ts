@@ -1,5 +1,6 @@
 import { ABILITIES, ABILITY_NAMES, AbilityKey, AttackEntry, CharacterPreset, SkillEntry } from "./types.js";
 import { readXlsxSheet } from "./xlsx.js";
+import { importDndBeyondPdf } from "./dndBeyond.js";
 
 function number(value: unknown, fallback = 0): number {
   const n = Number(String(value ?? "").replace(/[^0-9.+-]/g, "")); return Number.isFinite(n) ? n : fallback;
@@ -64,6 +65,7 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 export async function importCharacterFile(file: File): Promise<CharacterPreset> {
+  if (file.name.toLowerCase().endsWith(".pdf")) return importDndBeyondPdf(file);
   if (file.name.toLowerCase().endsWith(".xlsx")) return characterFromCells(await readXlsxSheet(file));
   if (file.name.toLowerCase().endsWith(".csv")) {
     const rows = parseCsv(await file.text());

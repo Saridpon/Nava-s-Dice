@@ -2,6 +2,10 @@
 
 ## Import workflow
 
+For D&D Beyond, choose **Manage → Export to PDF** on the character sheet, then select that PDF using the character upload button. The importer reads D&D Beyond's character widgets, including initiative, spell attack bonuses, skills, saving throws, and weapon attacks. Review the imported values and select **Generate quick rolls** to create initiative, spell attack and other quick rolls. Multiple spellcasting classes with separate spell attack bonuses are supported. PDFs flattened to an image or with their character fields removed cannot be imported.
+
+For Google Sheets:
+
 1. In Google Sheets, choose **File → Download → Microsoft Excel (.xlsx)**.
 2. In Owlbear Rodeo, open the extension and select the character/person icon.
 3. Choose the upload icon and select the downloaded workbook.
@@ -32,6 +36,8 @@ The damage parser recognises standard dice expressions followed by a bracketed d
 ## Storage and privacy
 
 Character presets, custom rolls, favourites, and zoom preference are stored in browser local storage for this extension origin. They are not written to Owlbear room metadata, so they do not consume the room's metadata quota and are not automatically synced to other players. Use JSON export/import to move a character between devices or browsers.
+
+Initiative defaults to the Dexterity modifier when the imported format does not supply it. Initiative and spell attack bonuses are editable in the character panel. Regenerate quick rolls after editing a bonus.
 
 ## Import test fixture
 

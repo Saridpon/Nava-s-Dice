@@ -1,0 +1,1 @@
+import"./getPluginId.3d7c6f57.js";import{U as a,j as e,R as r,i as s,V as t,W as o,X as i}from"./PluginThemeProvider.7f071544.js";import{a4 as l}from"./CharacterTools.205163a1.js";a.createRoot(document.getElementById("root")).render(e(r.StrictMode,{children:s(t,{children:[e(o,{}),e(i,{}),e(l,{standalone:!0})]})}));
