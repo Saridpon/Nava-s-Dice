@@ -44,7 +44,11 @@ export function characterFromCells(cells: Record<string,string>, source = "XLSX 
     const rawDamage = value(cells,`AC${row}`); const parsed = cleanDamage(rawDamage);
     attacks.push({ name: attackName, attackBonus: number(value(cells,`Y${row}`)), damage: parsed.damage, damageType: parsed.damageType, notes: rawDamage.replace(/\*+/g, " ").trim() });
   }
-  return { id: `character-${Date.now()}`, name, className, level, proficiencyBonus, abilities, savingThrows, skills, attacks, importedFrom: source };
+  const spellAttackValue = value(cells, "AI91");
+  const spellAttacks = /^[+-]?\d+$/.test(spellAttackValue)
+    ? [{ name: "Spell", bonus: Number(spellAttackValue) }]
+    : [];
+  return { id: `character-${Date.now()}`, name, className, level, proficiencyBonus, abilities, savingThrows, skills, attacks, spellAttacks, importedFrom: source };
 }
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []; let row: string[] = []; let field = ""; let quoted = false;

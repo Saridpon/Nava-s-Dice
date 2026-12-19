@@ -28,6 +28,7 @@ For Google Sheets:
 | Skill ability labels | `L25:N42` |
 | Attack name and bonus | `R32:R36`, `Y32:Y36` |
 | Attack damage and damage type | `AC32:AC36` |
+| Spell attack bonus | `AI91` |
 
 The XLSX reader reads the cached value stored in a cell. It does not evaluate Google Sheets or Excel formulas. If a formula has no cached result, the importer uses a safe default or leaves the value empty so the user can edit it.
 
